@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <title>Word Realms</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Uygulama ikonu -->
+  <link rel="icon" type="image/jpeg" href="icon.jpg" />
+  <style>
+    :root {
+      --bg-dark: #050815;
+      --accent-blue: #3ba9ff;
+      --accent-blue-soft: #7fd4ff;
+      --stone: #d7d1c3;
+      --stone-dark: #9b927d;
+      --text-main: #f7f4ea;
+      --text-muted: #c9c4b5;
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-fantasy: "Georgia", "Times New Roman", serif;
+    }
+
+    * , *::before , *::after { box-sizing:border-box; }
+
+    html,body{
+      margin:0; padding:0; height:100%;
+      background:#000; color:var(--text-main);
+      font-family:var(--font-main);
+    }
+    body{ overflow:hidden; }
+
+    .screen{ position:fixed; inset:0; display:none; }
+    .screen--active{ display:block; }
+
+    /* SPLASH */
+    #screen-splash{
+      background:#020411 url("splash.jpg") center/cover no-repeat;
+    }
+    .splash-content{
+      width:100%; height:100%;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:24px; text-align:center; padding:16px;
+      backdrop-filter:blur(3px);
+    }
+    .splash-logo{
+      font-family:var(--font-fantasy);
+      font-size:2.4rem;
+      letter-spacing:.15em;
+      text-transform:uppercase;
+      color:#ffe7b6;
+      text-shadow:0 0 12px rgba(0,0,0,.9);
+    }
+    .splash-loading-bar{
+      width:70%; max-width:320px; height:10px;
+      background:rgba(0,0,0,.6);
+      border-radius:999px; overflow:hidden;
+      box-shadow:0 0 12px rgba(0,0,0,.6);
+    }
+    .splash-loading-fill{
+      height:100%; width:0%;
+      border-radius:inherit;
+      background:linear-gradient(90deg,var(--accent-blue),var(--accent-blue-soft),var(--accent-blue));
+      animation:loadingFill 2.4s ease-out forwards;
+    }
+    @keyframes loadingFill{ to{ width:100%; } }
+    .splash-loading-text{ font-size:.9rem; color:var(--text-muted); }
+
+    /* TOP BAR */
+    .top-bar{
+      position:absolute; top:0; left:0; right:0; height:52px;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:8px 12px;
+      background:linear-gradient(to bottom,rgba(0,0,0,.9),transparent);
+      z-index:10;
+    }
+    .top-bar--game{
+      background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(5,8,21,.5));
+    }
+    .game-title{
+      font-family:var(--font-fantasy);
+      font-size:1.4rem; color:#ffe7b6;
+    }
+    .game-title-small{
+      font-family:var(--font-fantasy);
+      font-size:1.1rem; color:#ffe7b6;
+    }
+    .icon-button{
+      border:none; background:rgba(0,0,0,.6);
+      color:var(--text-main);
+      border-radius:999px; padding:6px 10px;
+      font-size:1rem; cursor:pointer;
+    }
+
+    /* LEVEL SCREEN */
+    #screen-level{
+      background:radial-gradient(circle at top,#182848,#020111);
+    }
+    .level-center{
+      position:absolute; inset:0;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .level-stone{
+      width:min(260px,80vw);
+      background:radial-gradient(circle at top,#f4ecdd,#c1b295);
+      border-radius:20px; padding:20px;
+      box-shadow:0 18px 50px rgba(0,0,0,.8);
+      border:3px solid rgba(0,0,0,.6);
+      display:flex; flex-direction:column;
+      align-items:center; gap:12px;
+      transform:translateY(0); transition:transform .1s ease-out;
+    }
+    .level-label{
+      font-family:var(--font-fantasy);
+      font-size:1.1rem; color:#6a4a1f;
+      text-transform:uppercase; letter-spacing:.1em;
+    }
+    .level-number{
+      font-family:var(--font-fantasy);
+      font-size:2.4rem; color:#2c1d0b;
+    }
+
+    .btn-primary,.btn-secondary,.btn-full{
+      border-radius:999px; border:none;
+      padding:8px 18px; font-size:.95rem;
+      cursor:pointer; font-weight:600;
+    }
+    .btn-primary{
+      background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-soft));
+      color:#021018;
+      box-shadow:0 8px 20px rgba(0,0,0,.7);
+    }
+    .btn-secondary{
+      background:rgba(0,0,0,.4); color:var(--text-main);
+      border:1px solid rgba(255,255,255,.15);
+    }
+    .btn-full{ width:100%; }
+
+    /* GAME SCREEN */
+    #screen-game{
+      background:#05090f;
+    }
+    .game-bg{
+      position:absolute; inset:0;
+      background:url("game-bg.jpg") center/cover no-repeat;
+      filter:brightness(.9);
+      z-index:0;
+    }
+
+    .board-wrapper{
+      position:absolute; top:64px; left:0; right:0;
+      padding:0 12px; z-index:1;
+    }
+    .board-grid{
+      display:flex; flex-direction:column;
+      align-items:center; gap:4px;
+    }
+    .board-row{
+      display:flex; gap:4px;
+    }
+    .board-tile{
+      min-width:26px; min-height:28px;
+      padding:4px 6px;
+      border-radius:6px;
+      background:radial-gradient(circle at top,var(--stone),var(--stone-dark));
+      box-shadow:0 3px 7px rgba(0,0,0,.7);
+      font-family:var(--font-fantasy);
+      font-size:1rem;
+      display:flex; align-items:center; justify-content:center;
+      color:#2c1d0b;
+    }
+
+    .center-panel{
+      position:absolute; top:50%; left:0; right:0;
+      transform:translateY(-50%);
+      padding:0 12px; z-index:1;
+    }
+    .definition-title{
+      font-family:var(--font-fantasy);
+      font-size:.95rem; text-align:center;
+      margin-bottom:4px; color:#ffe7b6;
+    }
+    .definition-box{
+      background:rgba(0,0,0,.7);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:.9rem;
+      color:var(--text-main);
+      max-width:480px; margin:0 auto;
+      min-height:60px;
+    }
+
+    .wheel-wrapper{
+      position:absolute; bottom:72px; left:0; right:0;
+      z-index:1;
+      display:flex; flex-direction:column;
+      align-items:center; gap:8px;
+    }
+    .letter-wheel{
+      width:220px; height:220px;
+      border-radius:50%;
+      background:radial-gradient(circle at 30% 20%,#f7f1e0,#b39a6a);
+      box-shadow:0 18px 50px rgba(0,0,0,.9);
+      position:relative;
+    }
+    .letter-btn{
+      position:absolute;
+      width:52px; height:52px;
+      border-radius:50%;
+      border:2px solid rgba(0,0,0,.5);
+      background:radial-gradient(circle at top,#fff7e6,#d5b776);
+      display:flex; align-items:center; justify-content:center;
+      font-family:var(--font-fantasy);
+      font-size:1.4rem; color:#2c1d0b;
+      cursor:pointer; user-select:none;
+      transition:transform .05s;
+    }
+    .letter-btn--active{
+      transform:scale(.92) translateY(2px);
+      box-shadow:0 4px 12px rgba(0,0,0,.8) inset;
+    }
+    .current-word{
+      min-height:24px;
+      font-size:1.1rem;
+      letter-spacing:.1em;
+    }
+    .wheel-actions{
+      display:flex; gap:8px;
+    }
+
+    .extra-words-button{
+      position:absolute;
+      bottom:14px; left:50%; transform:translateX(-50%);
+      padding:8px 18px;
+      border-radius:999px; border:none;
+      background:rgba(8,16,32,.85);
+      color:var(--text-main);
+      font-size:.9rem; cursor:pointer;
+      backdrop-filter:blur(6px);
+    }
+
+    .overlay{
+      position:fixed; inset:0; z-index:50;
+    }
+    .overlay.hidden{ display:none; }
+    .overlay-backdrop{
+      position:absolute; inset:0;
+      background:rgba(0,0,0,.6);
+    }
+    .overlay-card{
+      position:absolute; left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      background:radial-gradient(circle at top,#f7f1e0,#cdbda0);
+      border-radius:18px;
+      padding:16px 18px;
+      min-width:min(360px,92vw); max-width:400px;
+      box-shadow:0 18px 50px rgba(0,0,0,.85);
+    }
+    .overlay-header{
+      display:flex; align-items:center; justify-content:space-between;
+      font-family:var(--font-fantasy);
+      font-size:1rem; margin-bottom:10px;
+    }
+
+    .extra-words-list{
+      list-style:none;
+      padding:0; margin:0;
+      max-height:260px; overflow-y:auto;
+      font-size:.9rem;
+    }
+    .extra-words-list li{
+      padding:4px 0;
+      border-bottom:1px solid rgba(0,0,0,.08);
+    }
+
+    .settings-card{ padding-bottom:18px; }
+    .settings-section{
+      margin-top:10px;
+      padding-top:8px;
+      border-top:1px solid rgba(0,0,0,.12);
+    }
+    .settings-row{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:10px; font-size:.95rem;
+    }
+    .toggle-pill{
+      width:52px; height:26px;
+      border-radius:999px;
+      border:none; padding:2px;
+      background:rgba(0,0,0,.25);
+      cursor:pointer; position:relative;
+    }
+    .toggle-pill--on{
+      background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-soft));
+    }
+    .toggle-thumb{
+      position:absolute; width:22px; height:22px;
+      border-radius:50%; background:#fdfcf8;
+      top:2px; left:2px;
+      transition:transform .15s ease-out;
+    }
+    .toggle-pill--on .toggle-thumb{ transform:translateX(24px); }
+
+    .select-language{
+      padding:4px 8px;
+      border-radius:8px;
+      border:1px solid rgba(0,0,0,.2);
+      background:rgba(255,255,255,.9);
+      font-size:.9rem;
+    }
+
+    /* LEVEL COMPLETE BLUE MAGIC */
+    .level-complete-overlay{
+      position:fixed; inset:0; z-index:100;
+    }
+    .level-complete-overlay.hidden{ display:none; }
+    .level-complete-bg{
+      position:absolute; inset:0;
+      background:radial-gradient(circle at center,rgba(59,169,255,.3),transparent 60%);
+    }
+    .level-complete-content{
+      position:absolute; left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      text-align:center;
+    }
+    .magic-circle{
+      width:180px; height:180px;
+      border-radius:50%;
+      border:2px solid rgba(122,208,255,.9);
+      box-shadow:
+        0 0 18px rgba(100,200,255,.9),
+        0 0 40px rgba(100,200,255,.7);
+      position:relative;
+      margin:0 auto 10px;
+    }
+    .magic-circle::before,
+    .magic-circle::after{
+      content:"";
+      position:absolute; inset:10px;
+      border-radius:inherit;
+      border:1px dashed rgba(160,224,255,.7);
+      animation:spin 1.2s linear infinite;
+    }
+    .magic-circle::after{
+      inset:25px; animation-direction:reverse;
+    }
+    .level-complete-text{
+      font-family:var(--font-fantasy);
+      font-size:1.6rem;
+      color:#e8f6ff;
+      text-shadow:
+        0 0 12px rgba(0,0,0,.8),
+        0 0 18px rgba(100,200,255,.8);
+    }
+    @keyframes spin{ to{ transform:rotate(360deg); } }
+
+    @media (min-width:768px){
+      .letter-wheel{ width:260px; height:260px; }
+      .board-tile{ min-width:32px; min-height:34px; font-size:1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- SPLASH -->
+  <div id="screen-splash" class="screen screen--active">
+    <div class="splash-content">
+      <div class="splash-logo">WORD REALMS</div>
+      <div class="splash-loading-bar">
+        <div class="splash-loading-fill"></div>
+      </div>
+      <div class="splash-loading-text" data-i18n="loadingText">Yükleniyor...</div>
+    </div>
+  </div>
+
+  <!-- LEVEL SCREEN -->
+  <div id="screen-level" class="screen">
+    <div class="top-bar">
+      <div class="game-title">Word Realms</div>
+      <button id="btn-settings" class="icon-button" aria-label="Ayarlar">⚙️</button>
+    </div>
+    <div class="level-center">
+      <div class="level-stone" id="level-stone">
+        <div class="level-label" data-i18n="levelLabel">Bölüm</div>
+        <div class="level-number" id="level-number">1</div>
+        <button id="btn-level-continue" class="btn-primary" data-i18n="continue">Devam Et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game" class="screen">
+    <div class="top-bar top-bar--game">
+      <button id="btn-back-to-level" class="icon-button" aria-label="Geri">←</button>
+      <div class="game-title-small">Word Realms</div>
+      <button id="btn-settings-game" class="icon-button" aria-label="Ayarlar">⚙️</button>
+    </div>
+
+    <div class="game-bg"></div>
+
+    <div class="board-wrapper">
+      <div id="board-grid" class="board-grid"></div>
+    </div>
+
+    <div class="center-panel">
+      <div class="definition-title" data-i18n="foundMeaningTitle">Bulunan kelimenin anlamı</div>
+      <div class="definition-box" id="definition-box">
+        Kelimeyi bulduğunda anlamı burada görünecek.
+      </div>
+    </div>
+
+    <div class="wheel-wrapper">
+      <div id="letter-wheel" class="letter-wheel"></div>
+      <div class="current-word" id="current-word"></div>
+      <div class="wheel-actions">
+        <button id="btn-submit-word" class="btn-primary" data-i18n="submitWord">Onayla</button>
+        <button id="btn-clear-word" class="btn-secondary" data-i18n="clearWord">Sil</button>
+      </div>
+    </div>
+
+    <button id="btn-extra-words" class="extra-words-button" data-i18n="extraWordsBtn">
+      Bulunan Kelimeler
+    </button>
+  </div>
+
+  <!-- EXTRA WORDS PANEL -->
+  <div id="panel-extra-words" class="overlay hidden">
+    <div class="overlay-backdrop"></div>
+    <div class="overlay-card">
+      <div class="overlay-header">
+        <span data-i18n="extraWordsTitle">Bulunan Ekstra Kelimeler</span>
+        <button id="btn-extra-close" class="icon-button">✕</button>
+      </div>
+      <ul id="extra-words-list" class="extra-words-list"></ul>
+    </div>
+  </div>
+
+  <!-- SETTINGS PANEL -->
+  <div id="panel-settings" class="overlay hidden">
+    <div class="overlay-backdrop"></div>
+    <div class="overlay-card settings-card">
+      <div class="overlay-header">
+        <span data-i18n="settingsTitle">Ayarlar</span>
+        <button id="btn-settings-close" class="icon-button">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <span data-i18n="music">Müzik</span>
+          <button id="toggle-music" class="toggle-pill"><span class="toggle-thumb"></span></button>
+        </div>
+        <div class="settings-row">
+          <span data-i18n="sound">Ses Efektleri</span>
+          <button id="toggle-sound" class="toggle-pill"><span class="toggle-thumb"></span></button>
+        </div>
+        <div class="settings-row">
+          <span data-i18n="vibration">Titreşim</span>
+          <button id="toggle-vibration" class="toggle-pill"><span class="toggle-thumb"></span></button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <span data-i18n="language">Dil</span>
+          <select id="select-language" class="select-language"></select>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <button id="btn-save-progress" class="btn-primary btn-full" data-i18n="saveProgress">
+          İlerlemeni Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE BLUE MAGIC -->
+  <div id="level-complete-overlay" class="level-complete-overlay hidden">
+    <div class="level-complete-bg"></div>
+    <div class="level-complete-content">
+      <div class="magic-circle"></div>
+      <div id="level-complete-text" class="level-complete-text">Harikasın!</div>
+    </div>
+  </div>
+
+  <script>
+    /************* 1. DİL SİSTEMİ *************/
+    const LANGS = [
+      "tr","en","ru","ar","de","es","fr","it","pt",
+      "az","kk","uk","ja","ko","hi","fa","id","ms","nl","pl"
+    ];
+
+    const UI_TEXT = {
+      tr: {
+        nativeName:"Türkçe",
+        loadingText:"Yükleniyor...",
+        levelLabel:"Bölüm",
+        continue:"Devam Et",
+        foundMeaningTitle:"Bulunan kelimenin anlamı",
+        submitWord:"Onayla",
+        clearWord:"Sil",
+        extraWordsBtn:"Bulunan Kelimeler",
+        extraWordsTitle:"Bulunan Ekstra Kelimeler",
+        settingsTitle:"Ayarlar",
+        music:"Müzik",
+        sound:"Ses Efektleri",
+        vibration:"Titreşim",
+        language:"Dil",
+        saveProgress:"İlerlemeni Kaydet",
+        noExtraWords:"Henüz ekstra kelime yok.",
+        toastAlreadyFound:"Bu kelimeyi zaten buldun.",
+        toastInvalid:"Geçersiz kelime.",
+        toastExtraWord:"Ekstra kelime:",
+        congratsMessages:["Harikasın!","Süpersin!","Çok İyisin!","Tebrikler!","Mükemmel!"],
+      },
+      en: {
+        nativeName:"English",
+        loadingText:"Loading...",
+        levelLabel:"Level",
+        continue:"Continue",
+        foundMeaningTitle:"Meaning of the found word",
+        submitWord:"Submit",
+        clearWord:"Clear",
+        extraWordsBtn:"Found Words",
+        extraWordsTitle:"Extra Words",
+        settingsTitle:"Settings",
+        music:"Music",
+        sound:"Sound Effects",
+        vibration:"Vibration",
+        language:"Language",
+        saveProgress:"Save Progress",
+        noExtraWords:"No extra words yet.",
+        toastAlreadyFound:"You already found this word.",
+        toastInvalid:"Not a valid word.",
+        toastExtraWord:"Extra word:",
+        congratsMessages:["Great!","Awesome!","Well done!","Excellent!","Brilliant!"],
+      },
+      ru: {
+        nativeName:"Русский",
+        loadingText:"Загрузка...",
+        levelLabel:"Уровень",
+        continue:"Продолжить",
+        foundMeaningTitle:"Значение найденного слова",
+        submitWord:"Готово",
+        clearWord:"Очистить",
+        extraWordsBtn:"Найденные слова",
+        extraWordsTitle:"Дополнительные слова",
+        settingsTitle:"Настройки",
+        music:"Музыка",
+        sound:"Звуки",
+        vibration:"Вибрация",
+        language:"Язык",
+        saveProgress:"Сохранить прогресс",
+        noExtraWords:"Пока нет дополнительных слов.",
+        toastAlreadyFound:"Ты уже нашёл это слово.",
+        toastInvalid:"Неверное слово.",
+        toastExtraWord:"Доп. слово:",
+        congratsMessages:["Отлично!","Супер!","Молодец!","Превосходно!","Круто!"],
+      },
+      ar: {
+        nativeName:"العربية",
+        loadingText:"جارٍ التحميل...",
+        levelLabel:"المستوى",
+        continue:"متابعة",
+        foundMeaningTitle:"معنى الكلمة المكتشفة",
+        submitWord:"تأكيد",
+        clearWord:"مسح",
+        extraWordsBtn:"الكلمات المكتشفة",
+        extraWordsTitle:"كلمات إضافية",
+        settingsTitle:"الإعدادات",
+        music:"الموسيقى",
+        sound:"المؤثرات الصوتية",
+        vibration:"الاهتزاز",
+        language:"اللغة",
+        saveProgress:"حفظ التقدم",
+        noExtraWords:"لا توجد كلمات إضافية بعد.",
+        toastAlreadyFound:"لقد وجدت هذه الكلمة من قبل.",
+        toastInvalid:"كلمة غير صحيحة.",
+        toastExtraWord:"كلمة إضافية:",
+        congratsMessages:["رائع!","ممتاز!","أحسنت!","جميل!","مذهل!"],
+      },
+      de: {
+        nativeName:"Deutsch",
+        loadingText:"Wird geladen...",
+        levelLabel:"Level",
+        continue:"Weiter",
+        foundMeaningTitle:"Bedeutung des gefundenen Wortes",
+        submitWord:"Bestätigen",
+        clearWord:"Löschen",
+        extraWordsBtn:"Gefundene Wörter",
+        extraWordsTitle:"Extra-Wörter",
+        settingsTitle:"Einstellungen",
+        music:"Musik",
+        sound:"Soundeffekte",
+        vibration:"Vibration",
+        language:"Sprache",
+        saveProgress:"Fortschritt speichern",
+        noExtraWords:"Noch keine extra Wörter.",
+        toastAlreadyFound:"Dieses Wort hast du schon gefunden.",
+        toastInvalid:"Ungültiges Wort.",
+        toastExtraWord:"Extra-Wort:",
+        congratsMessages:["Super!","Toll!","Klasse!","Großartig!","Genial!"],
+      },
+      es: {
+        nativeName:"Español",
+        loadingText:"Cargando...",
+        levelLabel:"Nivel",
+        continue:"Continuar",
+        foundMeaningTitle:"Significado de la palabra encontrada",
+        submitWord:"Aceptar",
+        clearWord:"Borrar",
+        extraWordsBtn:"Palabras encontradas",
+        extraWordsTitle:"Palabras extra",
+        settingsTitle:"Ajustes",
+        music:"Música",
+        sound:"Efectos de sonido",
+        vibration:"Vibración",
+        language:"Idioma",
+        saveProgress:"Guardar progreso",
+        noExtraWords:"Todavía no hay palabras extra.",
+        toastAlreadyFound:"Ya encontraste esta palabra.",
+        toastInvalid:"Palabra no válida.",
+        toastExtraWord:"Palabra extra:",
+        congratsMessages:["¡Genial!","¡Excelente!","¡Muy bien!","¡Perfecto!","¡Brillante!"],
+      },
+    };
+
+    function cloneLang(code, baseCode, nativeName){
+      UI_TEXT[code] = Object.assign({}, UI_TEXT[baseCode]);
+      UI_TEXT[code].nativeName = nativeName;
+    }
+    cloneLang("fr","en","Français");
+    cloneLang("it","en","Italiano");
+    cloneLang("pt","en","Português");
+    cloneLang("az","tr","Azərbaycanca");
+    cloneLang("kk","tr","Қазақша");
+    cloneLang("uk","ru","Українська");
+    cloneLang("ja","en","日本語");
+    cloneLang("ko","en","한국어");
+    cloneLang("hi","en","हिन्दी");
+    cloneLang("fa","ar","فارسی");
+    cloneLang("id","en","Bahasa Indonesia");
+    cloneLang("ms","en","Bahasa Melayu");
+    cloneLang("nl","de","Nederlands");
+    cloneLang("pl","de","Polski");
+
+    /************* 2. KELİME – ANLAM LİSTESİ *************/
+    const RAW_WORDS = `
+Görevli=Bir işi yapmakla yükümlü kılınmış kişi, memur.
+İşveren=Çalışan kişileri ücret karşılığında çalıştıran kişi veya kuruluş.
+Kurgucu=Hikaye film veya metinlerin olay örgüsünü düzenleyen kişi.
+Meclis=Yasama veya yönetim yetkisi olan kurul, toplantı yeri.
+Merdiven=Basamaklardan oluşan, aşağı yukarı inip çıkmaya yarayan yapı.
+Planlama=Bir amaca ulaşmak için atılacak adımların önceden düzenlenmesi.
+Şiddetle=Güçlü bir şekilde, sert bir biçimde.
+Toplumsal=Toplumu ilgilendiren, topluma ait olan, sosyal.
+Ulaşım=Bir yerden başka bir yere gitme, erişim.
+Kar=Beyaz, hafif buz kristalleri şeklinde yağış.
+Kuş=Tüylü, kanatlı, yumurtlayan omurgalı hayvan.
+Lal=Dili tutulmuş, konuşamayan.
+Nar=Kırmızı taneli, kabuklu bir meyve.
+Oda=Bir binanın içindeki ayrılmış bölümlerden her biri.
+Pil=Kimyasal enerjiyi elektriğe çeviren aygıt.
+Ray=Trenlerin üzerinde gittiği demir yol.
+Saç=Baş derisini kaplayan kıllar.
+Şal=Omuzlara atılan geniş örtü.
+Taş=Katı ve sert madde.
+Un=Tahılların öğütülmesiyle elde edilen toz.
+Var=Mevcut (yok karşıtı).
+Gemi=Su üzerinde yüzen büyük taşıt.
+Hava=Dünyayı kuşatan gaz tabakası; atmosfer.
+Işık=Cisimleri görmeyi sağlayan fiziksel enerji.
+İlgi=Yakınlık duyma, önem verme.
+Kale=Savunma amacıyla yapılan kalın duvarlı yapı.
+Lale=Soğanlı, güzel çiçekli bir süs bitkisi.
+Masa=Ayaklar üzerinde duran, tablası olan mobilya.
+Neşe=Sevinç, keyif, mutluluk hali.
+Ocak=Ateş yakılan yer, yılın ilk ayı.
+Öykü=Hikaye, kurgusal anlatı.
+Para=Mübadele aracı, nakit.
+Yol=Karadan veya sudan gidiş hattı, yöntem.
+Zan=Sanı, şüphe, tahmin.
+Zil=Ses çıkarmaya yarayan araç.
+Abla=Kız kardeş (büyük).
+Bina=Yapı, inşaat.
+Cuma=Perşembe ile cumartesi arasındaki gün.
+Deri=Vücudun dış yüzeyini kaplayan doku.
+Ekim=Toprağa tohum atma işi, yılın 10. ayı.
+Fare=Kemirgen, küçük bir memeli hayvan.
+Adalet=Hak ve hukuka uygunluk.
+Balkon=Bir binanın duvarından dışarı çıkmış bölüm.
+Cüzdan=Para veya belge taşımaya yarayan küçük kap.
+Çeyrek=Bir bütünün dörtte biri.
+Doktor=Hekim, tıp eğitimi almış kişi.
+Fıstık=Sert kabuklu, yağlı bir yemiş.
+Gözlük=Görme bozukluğunu gidermek için takılan araç.
+Hediye=Birine karşılıksız verilen şey, armağan.
+Bahçe=Çiçek veya ağaç yetiştirilen toprak alanı.
+Ceket=Vücudun üst kısmına giyilen kollu giysi.
+Çilek=Kırmızı renkli, hoş kokulu bir meyve.
+Deniz=Yer kabuğunun çukur bölümlerini kaplayan tuzlu su.
+Dünya=Üzerinde yaşadığımız gezegen.
+Fular=Boyuna bağlanan ince kumaş örtü.
+Güneş=Isı ve ışık kaynağımız olan yıldız.
+Hayat=Yaşam, canlılık süreci.
+İnsan=Düşünen, konuşan, toplumsal canlı.
+Kağıt=Yazı yazmaya veya baskı yapmaya yarayan madde.
+Limon=Sarı renkli, ekşi sulu narenciye.
+Müzik=Seslerin ritmik ve estetik dizilimi.
+Renk=Işığın gözde oluşturduğu duyum.
+Soru=Cevap aramak için yöneltilen söz.
+Şaka=Güldürmek amacıyla yapılan eylem veya söz.
+Tane=Adet, sayı, küçük parça.
+Uçak=Havada uçan motorlu taşıt.
+Ümit=Umut, bekleme duygusu.
+Vazo=Çiçek koymaya yarayan kap.
+Yurt=Bir halkın üzerinde yaşadığı toprak parçası, vatan.
+Adres=Bir kimsenin bulunduğu yerin tarifi.
+Nefes=Solunum havası.
+Orman=Ağaçlarla kaplı geniş alan.
+Özgür=Hür, kısıtlanmamış olan.
+Resim=Çizgi ve renklerle yapılan betimleme.
+Sabah=Günün başlangıç vakti.
+Şehir=Nüfusu kalabalık yerleşim merkezi, kent.
+Tablo=Yapılan resim, çizelge.
+Uygur=Orta Asya'da yaşayan bir Türk boyu.
+Vapur=Su buharı gücüyle veya motorla işleyen gemi.
+Yarın=Bugünden sonraki gün.
+Zaman=Olayların geçtiği süre, vakit.
+Armut=Alt kısmı geniş, üstü dar bir meyve.
+Biber=Yemeklere tat veren acı veya tatlı sebze.
+Ceviz=Sert kabuklu, içi yenen yağlı yemiş.
+Çorba=Sebze, tahıl veya etle yapılan sulu yemek.
+Daire=Çemberin iç alanı, apartman katındaki konut.
+Elmas=Çok sert, değerli ve parlak taş.
+Fener=Işık kaynağı, camlı aydınlatma aracı.
+Giyim=Giyinme işi, giysi, kılık kıyafet.
+Haber=Bir olay veya durum hakkındaki bilgi.
+İklim=Bir bölgenin uzun süreli hava durumu ortalaması.
+Bayrak=Bir milletin veya kurumun simgesi.
+Cetvel=Düz çizgi çizmeye yarayan ölçü aleti.
+Çarşaf=Yatağa serilen geniş bez örtü.
+Defter=Yazı yazmak için bir araya getirilmiş kağıtlar.
+Eczane=İlaçların hazırlandığı ve satıldığı dükkan.
+Fincan=Genellikle kahve veya çay içilen kulplu kap.
+Gömlek=Vücudun üst kısmına giyilen yakalı giysi.
+Heykel=Taş, tunç vb. maddelerden yontulan sanat eseri.
+İkamet=Bir yerde oturma, yerleşme.
+Jaguar=Güney Amerika'da yaşayan büyük benekli kedi.
+Jilet=İnce, keskin tıraş bıçağı.
+Kaşık=Yemek yemeye yarayan saplı mutfak aracı.
+Liman=Gemilerin yük alıp boşalttığı sığınak.
+Makas=Kumaş, kağıt vb. kesmeye yarayan alet.
+Nokta=Kalemin bıraktığı küçük iz, cümle sonu işareti.
+Ortam=Bir kimsenin içinde bulunduğu çevre, atmosfer.
+Önlük=İş yaparken giysiyi korumak için takılan örtü.
+Paket=Sarılıp bağlanmış, ambalajlanmış nesne.
+Radyo=Ses dalgaları ile yayın yapan cihaz.
+Sakal=Erkeklerde çene ve yanaklarda çıkan kıllar.
+Şeker=Çay, kahve ve tatlılarda kullanılan tatlı madde.
+Tarih=Geçmiş olayları inceleyen bilim, takvim günü.
+Uzman=Bir işte belli bir seviyede bilgi ve becerisi olan.
+Vişne=Kiraza benzeyen, tadı ekşimsi kırmızı meyve.
+Yanak=Yüzün iki yanında, burun ve kulak arasındaki kısım.
+Akşam=Güneşin battığı, günün bittiği vakit.
+Ahu=Ceylan, güzel gözlü sevgili.
+Baz=Temel, esas, kimyada bir madde grubu.
+Cem=Toplanma, bir araya gelme.
+Çim=Bahçeleri yeşillendiren küçük bitkiler.
+Dut=Beyaz veya kara meyveleri olan bir ağaç.
+Efe=Batı Anadolu köy yiğidi, ağabey.
+Fes=Kırmızı, püsküllü tarihi bir başlık.
+Gol=Futbolda topun kale çizgisini geçmesi.
+Hak=Adalet, birine düşen pay.
+İma=Dolaylı, üstü kapalı anlatma.
+İskele=Kıyıdan denize doğru uzanan yapı.
+Jelatin=Parlak, şeffaf madde.
+Karpuz=İçi kırmızı, sulu, büyük bir meyve.
+Lastik=Esnek kauçuk madde.
+Mektup=Haberleşmek için yazılan kağıt.
+Numara=Sayı, rakam, ölçü.
+Otobüs=Çok sayıda yolcu taşıyan büyük taşıt.
+Peynir=Sütten yapılan bir besin maddesi.
+Rüzgar=Havanın yer değiştirmesiyle oluşan esinti.
+Sincap=Ağaçlarda yaşayan kemirgen hayvan.
+Şemsiye=Yağmurdan veya güneşten koruyan eşya.
+Toprak=Yer kabuğunun üst katmanı.
+Vilayet=İl, valilik.
+Yaprak=Bitkilerin solunum yapan yeşil uzantısı.
+Zengin=Parası veya malı çok olan.
+Zürafa=Çok uzun boyunlu, otçul bir hayvan.
+Elma=Kırmızı, sarı veya yeşil kabuklu meyve.
+Fuar=Ticari ürünlerin sergilendiği büyük pazar.
+Gıda=Yiyecek, besin maddesi.
+Halı=Yere serilen, genellikle yünden dokuma eşya.
+İnat=Bir konuda direnme, fikrini değiştirmeme.
+Jüri=Bir yarışmada değerlendirme yapan seçici kurul.
+Kutu=İçine eşya koyulan kapaklı nesne.
+Leke=Bir yüzeydeki kirlilik izi.
+Mavi=Gökyüzü ve denizin rengi.
+Nota=Müzik seslerini gösteren işaret.
+Otel=Ücret karşılığı konaklanan tesis.
+Örtü=Bir şeyin üzerini kapatan nesne.
+Peki=Tamam, olur anlamındaki onay sözü.
+Jet=Tepkili motorla çalışan hızlı uçak.
+Kel=Saçı dökülmüş veya olmayan.
+Laf=Söz, konuşma, lakırtı.
+Mat=Parlak olmayan, donuk; satrançta yenilgi.
+Nem=Havada bulunan su buharı, rutubet.
+Oya=İğne veya tığ ile yapılan dantel süsleme.
+Pas=Metal­deki oksitlenme; topu takım arkadaşına atma.
+Ruh=Canlılık ilkesi, bedenin manevi özü.
+Sır=Kimseye söylenmemesi gereken gizli şey.
+Şok=Ani ve sarsıcı değişim, şaşkınlık.
+Tel=Metalden çekilmiş ince uzun nesne.
+Ulu=Yüce, erdemli, çok büyük.
+Yat=Gezi veya spor amacıyla kullanılan lüks tekne.
+Yaz=En sıcak mevsim.
+Zar=İnce deri tabakası, küp şeklinde oyun aracı.
+Açık=Kapalı olmayan, rengi koyu olmayan.
+Boru=İçi boş silindir şeklinde nesne.
+Ceza=Suç işleyenlere uygulanan yaptırım.
+Çatı=Bir binanın üzerini örten kısım.
+Dolu=İçi boş olmayan; buz taneleri şeklinde yağış.
+Rüya=Uykuda görülen hayal, düş.
+Sayı=Miktar bildiren birim, rakam.
+Şato=Kuleleri olan büyük, görkemli konak.
+Tapu=Bir mülkün kime ait olduğunu gösteren belge.
+Usta=Bir zanaatı tam olarak öğrenmiş kimse.
+Vida=Döndürülerek takılan yivli çivi.
+Akıntı=Suyun bir yöne doğru sürekli hareket etmesi.
+Çevik=Hızlı ve esnek hareket edebilen, atik.
+Gizem=Sırrı çözülmemiş, anlaşılması zor olan durum.
+Hayvan=Canlılar âleminden, hareket edebilen, duyarlı varlık.
+Katman=Üst üste duran tabakalardan her biri.
+Kitap=Ciltlenmiş sayfalar bütünü, basılı veya yazılı eser.
+Köylü=Köyde yaşayan, geçimini genellikle tarım ve hayvancılıktan sağlayan kişi.
+Kaide=Temel, kural, esas.
+Kural=Bir işin veya eylemin nasıl yapılacağını belirleyen ilke.
+Merak=Bir şeyi öğrenme isteği, ilgi.
+Metin=Yazı, basılı veya el yazısıyla oluşturulmuş eser.
+Nane=Keskin kokulu, baharat olarak kullanılan bitki.
+Sözcü=Birinin ya da bir grubun adına konuşan temsilci.
+Şeffaf=Saydam, ışığı geçiren.
+Ücret=Yapılan bir işin karşılığı olarak ödenen para.
+Yorum=Bir metni veya olayı açıklayarak değerlendirme.
+Öfke=Şiddetli kızgınlık, hiddet.
+Puan=Değerlendirme birimi, skor.
+Rulo=Silindir şeklinde sarılmış şey.
+Sema=Gökyüzü, feza.
+Sevi=Aşk, sevgi.
+Ajans=Haber toplama ve yayma kurumu.
+Apart=Apartman dairesi, özellikle tatil amaçlı kiralanan.
+Borç=Geri ödenmek veya yerine getirilmek zorunda olunan şey.
+Çekiş=Birbiri ile anlaşamama, mücadele.
+Eşarp=Başörtüsü, fular.
+Hukuk=Toplumsal ilişkileri düzenleyen kurallar bütünü.
+Ambar=Tahıl, eşya vb. şeylerin saklandığı büyük depo.
+Beşik=Bebeklerin yattığı, sallanabilen küçük yatak.
+Çeviri=Bir dildeki metni başka bir dile aktarma, tercüme.
+Dehşet=Çok büyük korku, müthiş.
+Evren=Var olan her şeyin tümü, kainat.
+Gümüş=Parlak, beyaz renkli, değerli bir metal.
+İhtira=Yeni bir şey bulma, icat.
+Köprü=İki yakayı veya engeli birbirine bağlayan yapı.
+Makine=Enerji türlerini başka bir enerjiye çeviren veya iş yapan araç.
+Merkez=Orta yer, odak noktası, yönetim yeri.
+Hesap=Sayısal işlem, borç–alacak durumu.
+Kabus=Korku veren rüya, karabasan.
+Kadın=Yetişkin dişi insan.
+Lamba=Işık vermeye yarayan araç.
+Mesaj=Bir yerden bir yere gönderilen bilgi, haber.
+Nakit=Peşin para, hazır ödeme.
+Otlak=Hayvanların otladığı, çayır alan.
+Pazar=Ticaretin yapıldığı alan, haftanın bir günü.
+Sünni=İslamın Ehl-i Sünnet mezhebine bağlı olan.
+Teker=Taşıtların dönerek hareket etmesine sağlayan dairesel parça.
+Reçete=Doktorun ilaçları yazdığı kağıt.
+Slogan=Kısa, akılda kalıcı söz veya motto.
+Şöhret=Herkesçe tanınma durumu, ün.
+Terzi=Giysi diken veya onaran kişi.
+Timsah=Suda veya karada yaşayan büyük sürüngen.
+Varlık=Mevcut olma durumu; zenginlik, mal mülk.
+Yastık=Başın altına koyulan içi yumuşak eşya.
+Ziyaret=Birini veya bir yeri görmeye gitme.
+`;
+
+    const WORD_DEFINITIONS = {};
+    RAW_WORDS.split("\n").forEach(line=>{
+      line=line.trim();
+      if(!line) return;
+      const idx=line.indexOf("=");
+      if(idx===-1) return;
+      const base=line.slice(0,idx).trim();
+      const meaning=line.slice(idx+1).trim();
+      const key=base.toLowerCase();
+      WORD_DEFINITIONS[key]={ base, defs:{ tr:meaning } };
+    });
+    const ALL_WORD_KEYS = Object.keys(WORD_DEFINITIONS);
+
+    /************* 3. OYUN DURUMU *************/
+    const STORAGE_KEYS = {
+      state: "wr_state_v1",
+      settings: "wr_settings_v1",
+    };
+
+    let gameState = {
+      currentLevel: 1,
+      levelWords: [],
+      foundWords: [],
+      extraWords: [],
+    };
+
+    let settings = {
+      language: "tr",
+      music: true,
+      sound: true,
+      vibration: true,
+    };
+
+    let currentInputLetters = [];
+
+    function saveState(){
+      try{ localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(gameState)); }catch(e){}
+    }
+    function loadState(){
+      try{
+        const raw=localStorage.getItem(STORAGE_KEYS.state);
+        if(!raw) return;
+        const d=JSON.parse(raw);
+        if(typeof d.currentLevel==="number") gameState.currentLevel=d.currentLevel;
+        if(Array.isArray(d.extraWords)) gameState.extraWords=d.extraWords;
+      }catch(e){}
+    }
+    function saveSettings(){
+      try{ localStorage.setItem(STORAGE_KEYS.settings,JSON.stringify(settings)); }catch(e){}
+    }
+    function loadSettings(){
+      try{
+        const raw=localStorage.getItem(STORAGE_KEYS.settings);
+        if(!raw) return;
+        const d=JSON.parse(raw);
+        settings={...settings,...d};
+      }catch(e){}
+    }
+
+    function shuffleArray(arr){
+      const a=[...arr];
+      for(let i=a.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+    function normalizeWord(str){
+      if(!str) return "";
+      return str.trim().toLowerCase();
+    }
+    function getUIText(key){
+      const lang=UI_TEXT[settings.language]||UI_TEXT.tr;
+      return lang[key]||UI_TEXT.tr[key]||"";
+    }
+
+    function showScreen(id){
+      document.querySelectorAll(".screen").forEach(el=>el.classList.remove("screen--active"));
+      const el=document.getElementById(id);
+      if(el) el.classList.add("screen--active");
+    }
+
+    function applyLanguageToUI(){
+      document.querySelectorAll("[data-i18n]").forEach(el=>{
+        const key=el.getAttribute("data-i18n");
+        const txt=getUIText(key);
+        if(txt) el.textContent=txt;
+      });
+      const sel=document.getElementById("select-language");
+      if(sel && !sel.dataset.filled){
+        LANGS.forEach(code=>{
+          const opt=document.createElement("option");
+          opt.value=code;
+          opt.textContent=(UI_TEXT[code]&&UI_TEXT[code].nativeName)||code;
+          sel.appendChild(opt);
+        });
+        sel.dataset.filled="1";
+      }
+      if(sel) sel.value=settings.language;
+    }
+
+    function generateLevelWords(levelNumber){
+      const wordCount=3+((levelNumber-1)%4); // 3–6 kelime
+      const shuffled=shuffleArray(ALL_WORD_KEYS);
+      return shuffled.slice(0,wordCount);
+    }
+
+    function buildBoardGrid(){
+      const board=document.getElementById("board-grid");
+      board.innerHTML="";
+      gameState.levelWords.forEach(key=>{
+        const def=WORD_DEFINITIONS[key];
+        const word=def?.base || key;
+        const row=document.createElement("div");
+        row.className="board-row";
+        for(const ch of word){
+          const tile=document.createElement("div");
+          tile.className="board-tile";
+          tile.textContent=ch.toUpperCase();
+          row.appendChild(tile);
+        }
+        board.appendChild(row);
+      });
+    }
+
+    function buildWheelLetters(){
+      const wheel=document.getElementById("letter-wheel");
+      wheel.innerHTML="";
+      const lettersSet=new Set();
+      gameState.levelWords.forEach(key=>{
+        const base=WORD_DEFINITIONS[key]?.base || key;
+        for(const ch of normalizeWord(base)){
+          if(/[a-zçğıöşü]/.test(ch)) lettersSet.add(ch);
+        }
+      });
+      const letters=shuffleArray(Array.from(lettersSet));
+      const radius=80, cx=110, cy=110;
+      letters.forEach((ch,idx)=>{
+        const angle=(2*Math.PI*idx)/letters.length-Math.PI/2;
+        const x=cx+radius*Math.cos(angle);
+        const y=cy+radius*Math.sin(angle);
+        const btn=document.createElement("button");
+        btn.className="letter-btn";
+        btn.textContent=ch.toUpperCase();
+        btn.style.left=(x-26)+"px";
+        btn.style.top=(y-26)+"px";
+        btn.dataset.letter=ch;
+        btn.addEventListener("click",()=>onLetterClick(ch,btn));
+        wheel.appendChild(btn);
+      });
+      currentInputLetters=[];
+      updateCurrentWordDisplay();
+    }
+
+    function onLetterClick(ch,btn){
+      if(btn.classList.contains("letter-btn--active")){
+        btn.classList.remove("letter-btn--active");
+        const idx=currentInputLetters.indexOf(ch);
+        if(idx>=0) currentInputLetters.splice(idx,1);
+      }else{
+        btn.classList.add("letter-btn--active");
+        currentInputLetters.push(ch);
+      }
+      updateCurrentWordDisplay();
+    }
+
+    function updateCurrentWordDisplay(){
+      document.getElementById("current-word").textContent=currentInputLetters.join("").toUpperCase();
+    }
+
+    function clearCurrentWord(){
+      currentInputLetters=[];
+      document.querySelectorAll(".letter-btn--active").forEach(b=>b.classList.remove("letter-btn--active"));
+      updateCurrentWordDisplay();
+    }
+
+    function handleSubmitWord(){
+      const raw=currentInputLetters.join("");
+      const word=normalizeWord(raw);
+      if(!word || word.length<2) return;
+
+      const keysForWord=Object.keys(WORD_DEFINITIONS).filter(k=>{
+        const base=normalizeWord(WORD_DEFINITIONS[k].base);
+        return base===word;
+      });
+
+      const box=document.getElementById("definition-box");
+
+      if(gameState.foundWords.includes(word) || gameState.extraWords.includes(word)){
+        box.textContent=getUIText("toastAlreadyFound");
+        clearCurrentWord(); return;
+      }
+
+      const matchKey=gameState.levelWords.find(k=>{
+        const base=normalizeWord(WORD_DEFINITIONS[k].base);
+        return base===word;
+      });
+
+      if(matchKey){
+        gameState.foundWords.push(word);
+        const defObj=WORD_DEFINITIONS[matchKey];
+        const defText=defObj?.defs?.tr || "";
+        // anlam şu an kaynağı Türkçe gösteriliyor, diğer dillerde de TR anlamı
+        box.textContent=defText || getUIText("foundMeaningTitle");
+        saveState();
+        checkLevelComplete();
+        clearCurrentWord();
+        return;
+      }
+
+      if(keysForWord.length){
+        gameState.extraWords.push(word);
+        saveState();
+        box.textContent=getUIText("toastExtraWord")+" "+raw.toUpperCase();
+        clearCurrentWord(); return;
+      }
+
+      box.textContent=getUIText("toastInvalid");
+      clearCurrentWord();
+    }
+
+    function checkLevelComplete(){
+      if(gameState.foundWords.length>=gameState.levelWords.length){
+        showLevelCompleteEffect();
+      }
+    }
+
+    function showLevelCompleteEffect(){
+      const overlay=document.getElementById("level-complete-overlay");
+      const textEl=document.getElementById("level-complete-text");
+      const msgs=(UI_TEXT[settings.language]?.congratsMessages)||UI_TEXT.tr.congratsMessages;
+      textEl.textContent=msgs[Math.floor(Math.random()*msgs.length)];
+      overlay.classList.remove("hidden");
+      setTimeout(()=>{
+        overlay.classList.add("hidden");
+        if(gameState.currentLevel<200) gameState.currentLevel+=1;
+        startLevelScreen();
+        saveState();
+      },1000);
+    }
+
+    function openExtraPanel(){
+      const panel=document.getElementById("panel-extra-words");
+      const list=document.getElementById("extra-words-list");
+      list.innerHTML="";
+      if(!gameState.extraWords.length){
+        const li=document.createElement("li");
+        li.textContent=getUIText("noExtraWords");
+        list.appendChild(li);
+      }else{
+        const sorted=[...gameState.extraWords].sort((a,b)=>a.localeCompare(b,"tr"));
+        sorted.forEach(w=>{
+          const li=document.createElement("li");
+          li.textContent=w.toUpperCase();
+          list.appendChild(li);
+        });
+      }
+      panel.classList.remove("hidden");
+    }
+    function closeExtraPanel(){
+      document.getElementById("panel-extra-words").classList.add("hidden");
+    }
+
+    function applySettingsToUI(){
+      const musicBtn=document.getElementById("toggle-music");
+      const soundBtn=document.getElementById("toggle-sound");
+      const vibBtn=document.getElementById("toggle-vibration");
+      musicBtn.classList.toggle("toggle-pill--on",settings.music);
+      soundBtn.classList.toggle("toggle-pill--on",settings.sound);
+      vibBtn.classList.toggle("toggle-pill--on",settings.vibration);
+    }
+    function toggleSetting(key){
+      settings[key]=!settings[key];
+      saveSettings();
+      applySettingsToUI();
+    }
+    function openSettingsPanel(){ document.getElementById("panel-settings").classList.remove("hidden"); }
+    function closeSettingsPanel(){ document.getElementById("panel-settings").classList.add("hidden"); }
+
+    function startLevelScreen(){
+      showScreen("screen-level");
+      document.getElementById("level-number").textContent=gameState.currentLevel;
+      const stone=document.getElementById("level-stone");
+      stone.onmousedown=()=>{ stone.style.transform="translateY(4px)"; };
+      stone.onmouseup=stone.onmouseleave=()=>{ stone.style.transform="translateY(0)"; };
+    }
+
+    function startGameScreen(){
+      gameState.levelWords=generateLevelWords(gameState.currentLevel);
+      gameState.foundWords=[];
+      showScreen("screen-game");
+      buildBoardGrid();
+      buildWheelLetters();
+      document.getElementById("definition-box").textContent="";
+    }
+
+    function init(){
+      loadSettings();
+      loadState();
+      applyLanguageToUI();
+      applySettingsToUI();
+
+      setTimeout(()=>{ startLevelScreen(); },2500);
+
+      document.getElementById("btn-level-continue").addEventListener("click",startGameScreen);
+      document.getElementById("btn-back-to-level").addEventListener("click",()=>startLevelScreen());
+
+      document.getElementById("btn-submit-word").addEventListener("click",handleSubmitWord);
+      document.getElementById("btn-clear-word").addEventListener("click",clearCurrentWord);
+
+      document.getElementById("btn-extra-words").addEventListener("click",openExtraPanel);
+      document.getElementById("btn-extra-close").addEventListener("click",closeExtraPanel);
+
+      document.getElementById("btn-settings").addEventListener("click",openSettingsPanel);
+      document.getElementById("btn-settings-game").addEventListener("click",openSettingsPanel);
+      document.getElementById("btn-settings-close").addEventListener("click",closeSettingsPanel);
+
+      document.getElementById("toggle-music").addEventListener("click",()=>toggleSetting("music"));
+      document.getElementById("toggle-sound").addEventListener("click",()=>toggleSetting("sound"));
+      document.getElementById("toggle-vibration").addEventListener("click",()=>toggleSetting("vibration"));
+
+      document.getElementById("btn-save-progress").addEventListener("click",()=>{
+        saveState(); alert("İlerlemen kaydedildi.");
+      });
+
+      const selLang=document.getElementById("select-language");
+      selLang.addEventListener("change",e=>{
+        settings.language=e.target.value;
+        saveSettings();
+        applyLanguageToUI();
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded",init);
+  </script>
+</body>
+</html>
